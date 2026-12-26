@@ -50,6 +50,21 @@ export const getReactSymbolName = (elementType: any): string => {
   return reactComponentName;
 };
 
+/**
+ * Returns the name of the component wrapped by `React.memo` or `React.forwardRef`, unwrapping
+ * nested wrappers such as `memo(forwardRef(Component))`. Returns `undefined` for anonymous
+ * components, so callers can fall back to the wrapper's React name.
+ */
+const getWrappedComponentName = (type: any): string | undefined => {
+  if (isMemo(type)) {
+    return type.displayName || getWrappedComponentName(type.type);
+  }
+  if (isForwardRef(type)) {
+    return type.displayName || type.render?.displayName || type.render?.name || undefined;
+  }
+  return type?.displayName || type?.name || undefined;
+};
+
 // Recursively remove "_owner" property from elements to avoid crash on docs page when passing components as an array prop (#17482)
 // Note: It may be better to use this function only in development environment.
 function simplifyNodeForStringify(node: ReactNode): ReactNode {
@@ -140,8 +155,8 @@ export const renderJsx = (code: React.ReactElement, options?: JSXOptions) => {
           return el.type.displayName;
         } else if (getDocgenSection(el.type, 'displayName')) {
           return getDocgenSection(el.type, 'displayName');
-        } else if (el.type.render?.displayName) {
-          return el.type.render.displayName;
+        } else if ((isMemo(el.type) || isForwardRef(el.type)) && getWrappedComponentName(el.type)) {
+          return getWrappedComponentName(el.type) as string;
         } else if (
           typeof el.type === 'symbol' ||
           (el.type.$$typeof && typeof el.type.$$typeof === 'symbol')
@@ -160,10 +175,6 @@ export const renderJsx = (code: React.ReactElement, options?: JSXOptions) => {
             }
           }
           return 'No Display Name';
-        } else if (isForwardRef(el.type)) {
-          return el.type.render.name;
-        } else if (isMemo(el.type)) {
-          return el.type.type.name;
         } else {
           return el.type;
         }

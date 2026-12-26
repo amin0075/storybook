@@ -147,6 +147,20 @@ describe('renderJsx', () => {
 
       expect(renderJsx(<MyExoticComponentRef>I am forwardRef!</MyExoticComponentRef>))
         .toMatchInlineSnapshot(`
+          <MyExoticComponent>
+            I am forwardRef!
+          </MyExoticComponent>
+        `);
+    });
+
+    it('with an anonymous render function', () => {
+      // oxlint-disable-next-line react/display-name -- the test needs an anonymous component
+      const MyExoticComponentRef = React.forwardRef<FC, PropsWithChildren>((props, _ref) => {
+        return <div>{props.children}</div>;
+      });
+
+      expect(renderJsx(<MyExoticComponentRef>I am forwardRef!</MyExoticComponentRef>))
+        .toMatchInlineSnapshot(`
           <React.ForwardRef>
             I am forwardRef!
           </React.ForwardRef>
@@ -195,9 +209,9 @@ describe('renderJsx', () => {
     });
 
     expect(renderJsx(<MyMemoComponentRef>I am memo!</MyMemoComponentRef>)).toMatchInlineSnapshot(`
-      <React.Memo>
+      <MyMemoComponent>
         I am memo!
-      </React.Memo>
+      </MyMemoComponent>
     `);
 
     // if docgenInfo is present, it should use the displayName from there
@@ -208,6 +222,33 @@ describe('renderJsx', () => {
       <MyMemoComponentRef>
         I am memo!
       </MyMemoComponentRef>
+    `);
+  });
+
+  it('anonymous memo component', () => {
+    // oxlint-disable-next-line react/display-name -- the test needs an anonymous component
+    const MyMemoComponentRef: FC<PropsWithChildren> = React.memo((props) => {
+      return <div>{props.children}</div>;
+    });
+
+    expect(renderJsx(<MyMemoComponentRef>I am memo!</MyMemoComponentRef>)).toMatchInlineSnapshot(`
+      <React.Memo>
+        I am memo!
+      </React.Memo>
+    `);
+  });
+
+  it('memo wrapping a forwardRef component', () => {
+    const MyMemoComponentRef = React.memo(
+      React.forwardRef<HTMLDivElement, PropsWithChildren>(function MyComponent(props, ref) {
+        return <div ref={ref}>{props.children}</div>;
+      })
+    );
+
+    expect(renderJsx(<MyMemoComponentRef>I am memo!</MyMemoComponentRef>)).toMatchInlineSnapshot(`
+      <MyComponent>
+        I am memo!
+      </MyComponent>
     `);
   });
 
